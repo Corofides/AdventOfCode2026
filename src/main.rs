@@ -16,18 +16,20 @@ impl PartialOrd for Entry {
     }
 }
 
-fn read_file_as_string_vec(path: &str) -> Vec<String> {
+fn read_file_as_string_vec(path: &str) -> Vec<Vec<char>> {
     let values: Vec<String> = Vec::new();
 
     let reader = BufReader::new(File::open(path).expect("Cannot open file"));
 
-    let values: Vec<String> = reader
+    let values: Vec<Vec<char>> = reader
         .lines()
         .map(|line| {
             line
                 .expect("Could not read line")
                 .parse::<String>()
                 .expect("Could not parse line")
+                .chars()
+                .collect()
         })
         .collect();
 
@@ -184,17 +186,79 @@ fn day02_1(program: &str) -> u32 {
 
 }
 
-#[derive(Debug, PartialEq, Clone, Copy)]
+#[derive(Default, Debug, PartialEq, Clone, Copy)]
 struct Position {
-    row: usize,
-    col: usize,
+    x: usize,
+    y: usize,
+}
+
+#[derive(Default, Debug)]
+struct Square {
+    top_left: Position,
+    distance: usize,
+    rotation: usize,
+}
+
+impl Square {
+
+    fn get_top_right(&self) -> Position {
+        Position {
+            x: self.top_left.x + self.distance,
+            y: self.top_left.y,
+        }
+    }
+
+    fn get_bottom_left(&self) -> Position {
+        Position {
+            x: self.top_left.x,
+            y: self.top_left.y + self.distance,
+        }
+    }
+
+    fn get_bottom_right(&self) -> Position {
+        Position {
+            x: self.top_left.x + self.distance,
+            y: self.top_left.y + self.distance,
+        }
+    }
+
+    fn is_valid(&self, grid: &[Vec<char>]) -> bool {
+
+        if self.top_left.y + self.distance > grid.len() - 1 {
+            return false
+        }
+
+        if self.top_left.x + self.distance > grid.len() - 1 {
+            return false
+        }
+
+        let top_right = self.get_top_right();
+        let bottom_left = self.get_bottom_left();
+        let bottom_right = self.get_bottom_right();
+
+        if grid[top_right.y][top_right.x] != '#' {
+            return false;
+        }
+
+        if grid[bottom_left.y][bottom_left.x] != '#' {
+            return false;
+        }
+
+        if grid[bottom_right.y][bottom_right.x] != '#' {
+            return false;
+        }
+
+        true
+    }
 }
 
 fn is_tree(value: char) -> bool {
     value == '#'
 }
 
-fn count_squares(grid: &[String]) -> u32 {
+fn count_squares(grid: &[Vec<char>]) -> u32 {
+    
+    //println!("tg: {test_grid:?}");
 
     let total_rows = grid.len();
     let total_columns = grid[0].len();
@@ -206,52 +270,46 @@ fn count_squares(grid: &[String]) -> u32 {
 
     // Parse the first column
     for (row_index, row) in grid.into_iter().enumerate() {
-        for (col_index, r_value) in row.chars().enumerate() {
+        for (col_index, r_value) in row.into_iter().enumerate() {
 
-            if !is_tree(r_value) {
+            if !is_tree(*r_value) {
                 continue;
             }
             trees.push(Position {
-                row: row_index,
-                col: col_index,
+                x: col_index,
+                y: row_index,
             });
         }
     }
 
-    println!("tc {total_columns}");
-
+    //let mut squares: Vec<Square> = Vec::new();
     let mut squares = 0;
 
     for tree in &trees {
 
-        // Assumed square so max_dist applies in both directions;
-        let max_dist = (total_rows - 1) - tree.row;
+        let mut max_pos = tree.x;
+
+        let max_dist = (total_rows - 1) - max_pos;
 
         for dist in 1..=max_dist {
 
-            let right = trees.iter().find(|&&e| { e == Position { row: tree.row, col: tree.col + dist } });
+            let square = Square {
+                top_left: tree.clone(),
+                distance: dist,
+                rotation: 0,
+            };
 
-            if right.is_none() {
-                continue;
-            }
-            let bottom = trees.iter().find(|&&e| { e == Position { row: tree.row + dist, col: tree.col } });
+            let is_valid = square.is_valid(grid);
 
-            if bottom.is_none() {
-                continue;
-            }
-
-            let b_right = trees.iter().find(|&&e| { e == Position { row: tree.row + dist, col: tree.col + dist } });
-
-            if b_right.is_none() {
-                continue;
+            if is_valid {
+                squares += 1;
             }
 
-            squares += 1;
-        }
+        };
 
     }
 
-    squares
+    return squares;
 
 }
 
