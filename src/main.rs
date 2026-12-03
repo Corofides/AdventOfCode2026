@@ -16,6 +16,26 @@ impl PartialOrd for Entry {
     }
 }
 
+fn read_file_as_string_vec(path: &str) -> Vec<String> {
+    let values: Vec<String> = Vec::new();
+
+    let reader = BufReader::new(File::open(path).expect("Cannot open file"));
+
+    let values: Vec<String> = reader
+        .lines()
+        .map(|line| {
+            line
+                .expect("Could not read line")
+                .parse::<String>()
+                .expect("Could not parse line")
+        })
+        .collect();
+
+    println!("Values: {:?}", values);
+
+    return values;
+}
+
 fn read_file_as_u32_vec(path: &str) -> Vec<u32> {
 
     let values: Vec<u32> = Vec::new();
@@ -164,6 +184,77 @@ fn day02_1(program: &str) -> u32 {
 
 }
 
+#[derive(Debug, PartialEq, Clone, Copy)]
+struct Position {
+    row: usize,
+    col: usize,
+}
+
+fn is_tree(value: char) -> bool {
+    value == '#'
+}
+
+fn count_squares(grid: &[String]) -> u32 {
+
+    let total_rows = grid.len();
+    let total_columns = grid[0].len();
+
+    // lets assume a square for now.
+    debug_assert!(total_rows == total_columns);
+
+    let mut trees: Vec<Position> = Vec::new();
+
+    // Parse the first column
+    for (row_index, row) in grid.into_iter().enumerate() {
+        for (col_index, r_value) in row.chars().enumerate() {
+
+            if !is_tree(r_value) {
+                continue;
+            }
+            trees.push(Position {
+                row: row_index,
+                col: col_index,
+            });
+        }
+    }
+
+    println!("tc {total_columns}");
+
+    let mut squares = 0;
+
+    for tree in &trees {
+
+        // Assumed square so max_dist applies in both directions;
+        let max_dist = (total_rows - 1) - tree.row;
+
+        for dist in 1..=max_dist {
+
+            let right = trees.iter().find(|&&e| { e == Position { row: tree.row, col: tree.col + dist } });
+
+            if right.is_none() {
+                continue;
+            }
+            let bottom = trees.iter().find(|&&e| { e == Position { row: tree.row + dist, col: tree.col } });
+
+            if bottom.is_none() {
+                continue;
+            }
+
+            let b_right = trees.iter().find(|&&e| { e == Position { row: tree.row + dist, col: tree.col + dist } });
+
+            if b_right.is_none() {
+                continue;
+            }
+
+            squares += 1;
+        }
+
+    }
+
+    squares
+
+}
+
 
 fn main() {
     let values = read_file_as_u32_vec("./inputs/input_01.txt");
@@ -176,4 +267,23 @@ fn main() {
     let program = day02_2(&program);
     let result = day02_1(&program);
     println!("Result {:?}", result);
+
+    let input = read_file_as_string_vec("./inputs/input_03.txt");
+    let result = count_squares(&input);
+
+    println!("Result {:?}", result);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_total_squares() {
+        let input = read_file_as_string_vec("./inputs/test_03_2.txt");
+        let result = count_squares(&input);
+
+        assert_eq!(30, result);
+
+    }
 }
