@@ -33,8 +33,6 @@ fn read_file_as_string_vec(path: &str) -> Vec<Vec<char>> {
         })
         .collect();
 
-    println!("Values: {:?}", values);
-
     return values;
 }
 
@@ -386,8 +384,16 @@ fn main() {
     println!("Result {:?}", result);
 
     let input = read_file_as_string_vec("./inputs/input_04.txt");
-    let result = compute_minimum_instructions(input);
+    let result = compute_minimum_instructions(input.clone());
     println!("Day 4, Part 1: {}", result);
+
+    let input = input.into_iter().fold(Vec::new(), |mut acc, element| {
+        acc.extend_from_slice(&element);
+        acc
+    });
+    let input = vec![input];
+    let result = compute_minimum_instructions(input.clone());
+    println!("Day 4, Part 2: {}", result);
 
 }
 
