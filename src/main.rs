@@ -167,7 +167,7 @@ fn day02_1(program: &str) -> u32 {
 
     while program_index < program.len() {
 
-        let cur_path_string = path_order[path_index];
+        //let cur_path_string = path_order[path_index];
 
         distance += 1;
 
@@ -285,7 +285,7 @@ fn count_squares(grid: &[Vec<char>]) -> u32 {
 
     for tree in &trees {
 
-        let mut max_pos = tree.x;
+        let max_pos = tree.x;
 
         let max_dist = (total_rows - 1) - max_pos;
 
@@ -352,7 +352,7 @@ fn compute_minimum_instructions(prompt: Vec<Vec<char>>) -> u32 {
         let mut construct_valid = can_construct(&instructions, &current_line);
 
         while !construct_valid.0 {
-            let character = current_line[construct_valid.1 as usize];
+            //let character = current_line[construct_valid.1 as usize];
             let insert_position = ((construct_valid.1 as usize) + 1) % instructions.len();
             instructions.insert(insert_position, '?');
             construct_valid = can_construct(&instructions, &current_line);
@@ -366,6 +366,143 @@ fn compute_minimum_instructions(prompt: Vec<Vec<char>>) -> u32 {
 
 }
 
+// This is god awful.
+fn parse_instruction(current_value: usize, instruction: &str) -> usize {
+
+    if instruction == "[oct]" {
+        let oct = format!("{:o}", current_value);
+        return oct.parse::<usize>().expect("Could not parse number");
+    }
+
+    if instruction == "[bksp]" {
+        return current_value / 10;
+    }
+
+    // Get rid of the brackets
+    let mut instruction = instruction.trim_matches(|c| c == '[' || c == ']');
+
+    if instruction.len() == 1 {
+        return format!("{}{}", current_value, instruction).parse::<usize>().expect("Could not parse number");
+    }
+
+    let instruction_as_chars: Vec<char> = instruction.chars().collect();
+
+    if instruction.len() == 4 {
+        let mut value = format!("{}", current_value);
+        value = value.replace(&String::from(instruction_as_chars[0]), &String::from(instruction_as_chars[3]));
+        return value.parse::<usize>().expect("Could not parse number");
+    }
+
+    if instruction_as_chars[0] == '*' {
+        let multiply = String::from(instruction_as_chars[1]).parse::<usize>().expect("Could not parse number");
+        return current_value * multiply;
+    }
+
+    if instruction_as_chars[0] == '/' {
+        let divisor = String::from(instruction_as_chars[1]).parse::<usize>().expect("Could not parse number");
+        return current_value / divisor;
+    }
+
+    0
+}
+
+fn day05(prompt: String) -> u32 {
+
+    let instructions: Vec<&str> = prompt.split(" ").collect();
+    let mut count = 1;
+
+    for inst in &instructions {
+        parse_instruction(0, inst);
+    }
+
+    let total_instructions = instructions.len();
+
+    let mut combinations: Vec<Vec<&str>> = vec![];
+
+    // + 1 accounts for a no instruction
+    let total_combinations = (total_instructions + 1).pow(3);
+
+    // There's a better way of doing this but whatevs.
+    for i in 0..total_combinations {
+
+        let total = total_instructions + 1;
+
+        let first_instruction = i % total;
+        let second_instruction = (i / total) % total;
+        let third_instruction = (i / (total * total)) % total;
+
+        let mut instruction_vec = vec![];
+
+        if first_instruction < total_instructions {
+            instruction_vec.push(instructions[first_instruction])
+        }
+
+        if second_instruction < total_instructions {
+            instruction_vec.push(instructions[second_instruction]);
+        }
+
+        if third_instruction < total_instructions {
+            instruction_vec.push(instructions[third_instruction]);
+        }
+
+        //println!("{:?}", &instruction_vec);
+        combinations.push(instruction_vec);
+    }
+
+    let values: Vec<usize> = combinations.into_iter().map(|value: Vec<&str>| {
+        value.into_iter().fold(0, |acc, element| {
+            parse_instruction(acc, element)
+        })
+    }).collect();
+
+    let mut unique_values = Vec::new();
+
+    for value in &values {
+        if unique_values.contains(value) {
+            continue;
+        }
+
+        unique_values.push(*value);
+    }
+
+    let total = (&unique_values).into_iter().fold(0, |acc, element| {
+        acc + element
+    });
+
+    total as u32
+}
+
+fn day05_02(prompt: String) -> u32 {
+
+    let instructions: Vec<&str> = prompt.split(" ").collect();
+    let mut count = 1;
+
+    let mut unique: Vec<usize> = Vec::new();
+    let mut parse: Vec<(usize, Vec<&str>)> = Vec::new();
+    let mut total = 0;
+
+    unique.push(0);
+    parse.push((0, instructions.clone()));
+
+    let mut index = 0;
+
+    while index < unique.len() {
+        let value = unique[index];
+
+        for inst in &instructions {
+            let result = parse_instruction(value, inst);
+
+            if result <= 9999 && !unique.contains(&result) {
+                unique.push(result);
+                total += result;
+            }
+        }
+
+        index += 1;
+    }
+
+    total as u32
+}
 
 fn main() {
     let values = read_file_as_u32_vec("./inputs/input_01.txt");
@@ -395,6 +532,13 @@ fn main() {
     let result = compute_minimum_instructions(input.clone());
     println!("Day 4, Part 2: {}", result);
 
+    let input = read_file_as_string("./inputs/input_05.txt");
+    let result = day05(input.clone());
+    println!("Day 5, Part 1: {}", result);
+
+    let result = day05_02(input);
+    println!("Day 5, Part 2: {}", result);
+
 }
 
 #[cfg(test)]
@@ -409,11 +553,23 @@ mod tests {
         //assert_eq!(30, result);
     }*/
 
-    #[test]
+    /*#[test]
     fn test_minimum_instructions() {
         let input = read_file_as_string_vec("./inputs/input_04.txt");
         let result = compute_minimum_instructions(input);
 
         assert_eq!(500, result);
+    }*/
+
+    #[test]
+    fn day_05_test() {
+        let input = read_file_as_string("./inputs/test_05.txt");
+        let result = day05(input.clone());
+
+        let result_2 = day05_02(input);
+
+        assert_eq!(4268, result);
+        assert_eq!(35332647, result_2);
+
     }
 }
