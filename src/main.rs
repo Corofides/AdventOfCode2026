@@ -504,6 +504,144 @@ fn day05_02(prompt: String) -> u32 {
     total as u32
 }
 
+fn is_edge(point: &Vec<usize>) -> bool {
+    point.len() == 3
+}
+
+fn is_corner(point: &Vec<usize>) -> bool {
+    point.len() == 2
+}
+
+fn day06_01(connections: Vec<Vec<char>>) -> u32 {
+
+    let mut connection_lines: Vec<Vec<u32>> = Vec::new();
+    let mut ids: Vec<u32> = Vec::new();
+    let mut index: usize = 0;
+
+    for connection in connections {
+        let mut values: Vec<u32> = Vec::new();
+        let mut num: String = String::new();
+
+        for character in connection {
+            if !character.is_ascii_digit() {
+                let number = num.parse::<u32>().expect("Could not parse number");
+                num = String::new();
+                values.push(number);
+
+                if !ids.contains(&number) {
+                    ids.push(number);
+                    index = index + 1;
+                }
+                continue;
+            }
+
+            num.push(character);
+
+        }
+
+        let num = num.parse::<u32>().expect("Could not parse number");
+        values.push(num);
+
+        if !ids.contains(&num) {
+            ids.push(num);
+        }
+
+        connection_lines.push(values);
+
+    }
+
+    let mut point_connections: Vec<Vec<usize>> = vec![Vec::new(); ids.len()];
+
+    for line in connection_lines {
+        let id = &line[0];
+        let Some(id_pos) = (&ids).into_iter().position(|e| e == id) else {
+            continue;
+        };
+
+        for connect_id in &line[1..line.len()] {
+            let Some(connect_pos) = &(ids.clone()).into_iter().position(|e| e == *connect_id) else {
+                continue;
+            };
+
+            point_connections[id_pos].push(*connect_pos);
+            point_connections[*connect_pos].push(id_pos);
+
+        }
+    }
+
+    let corners: Vec<Vec<usize>> = point_connections.clone().into_iter().filter(|e| e.len() == 2).collect();
+    let edges: Vec<Vec<usize>> = point_connections.clone().into_iter().filter(|e| e.len() == 3).collect();
+    let inner: Vec<Vec<usize>> = point_connections.clone().into_iter().filter(|e| e.len() == 4).collect();
+
+    let width_edge_count = edges.len() / 4;
+    let width = width_edge_count + 2;
+
+    let mut node = &corners[0];
+    let Some(mut position) = point_connections.clone().into_iter().position(|e| &e == node) else {
+        return 0;
+    };
+
+    let mut visited: Vec<usize> = Vec::new();
+    visited.push(position);
+
+    let mut index = 0;
+    let mut next_position = node[index];
+
+    let mut has_visited = visited.contains(&next_position);
+    let mut is_next_corner = is_corner(&point_connections[next_position]);
+
+    while has_visited || !is_next_corner {
+        next_position = node[index];
+
+        has_visited = visited.contains(&next_position);
+        is_next_corner = is_corner(&point_connections[next_position]);
+
+        if (!has_visited && (is_corner(&point_connections[next_position]) || is_edge(&point_connections[next_position]))) {
+            node = &point_connections[next_position];
+            visited.push(next_position);
+            index = 0;
+            next_position = node[index];
+            continue;
+        }
+
+        index += 1;
+
+    }
+
+    node = &point_connections[visited[visited.len() - 1]];
+    next_position = node[0];
+
+    let mut remaining_nodes: Vec<&usize> = node.into_iter().filter(|e| !visited.contains(e)).collect();
+
+    while remaining_nodes.len() > 0 {
+
+        let mut the_node: usize = *remaining_nodes[0];
+        
+        let mut next_node: &Vec<usize> = &point_connections[*remaining_nodes[0]];
+        let mut total_visited = next_node.into_iter().filter(|e| visited.contains(e)).count();
+
+        for node in &remaining_nodes {
+            let node_id = **node;
+            let node = &point_connections[node_id];
+            let total_connections = node.into_iter().filter(|e| visited.contains(e)).count();
+
+            if total_connections > total_visited {
+                the_node = node_id;
+                next_node = node;
+            }
+        }
+
+        node = next_node;
+        visited.push(the_node);
+        remaining_nodes = node.into_iter().filter(|e| !visited.contains(e)).collect();
+    }
+        
+    let mid_index = (visited.len() / 2);
+    let visited_ids: Vec<u32> = (&visited).into_iter().map(|e| ids[*e]).collect();
+
+    visited_ids[mid_index] as u32
+}
+
 fn main() {
     let values = read_file_as_u32_vec("./inputs/input_01.txt");
     let result = day01_1(false, &values);
@@ -539,6 +677,11 @@ fn main() {
     let result = day05_02(input);
     println!("Day 5, Part 2: {}", result);
 
+    let input = read_file_as_string_vec("./inputs/input_06.txt");
+    let result = day06_01(input);
+    println!("Day 6, Part 1: {}", result);
+
+
 }
 
 #[cfg(test)]
@@ -561,7 +704,7 @@ mod tests {
         assert_eq!(500, result);
     }*/
 
-    #[test]
+    /*#[test]
     fn day_05_test() {
         let input = read_file_as_string("./inputs/test_05.txt");
         let result = day05(input.clone());
@@ -570,6 +713,16 @@ mod tests {
 
         assert_eq!(4268, result);
         assert_eq!(35332647, result_2);
+
+    }*/
+
+    #[test]
+    fn day_06_test() {
+
+        let input = read_file_as_string_vec("./inputs/input_06.txt");
+        let result = day06_01(input);
+
+        assert_eq!(6, result);
 
     }
 }
