@@ -3,6 +3,7 @@ use std::cmp::Ordering;
 use std::io::{BufRead, BufReader};
 use std::fs::File;
 use std::str::Chars;
+use std::collections::HashMap;
 
 #[derive(Eq, Ord, PartialEq, Debug, Default)]
 struct Entry {
@@ -16,7 +17,25 @@ impl PartialOrd for Entry {
     }
 }
 
-fn read_file_as_string_vec(path: &str) -> Vec<Vec<char>> {
+fn read_file_as_string_vec(path: &str) -> Vec<String> {
+    let values: Vec<String> = Vec::new();
+
+    let reader = BufReader::new(File::open(path).expect("Cannot open file"));
+
+    let values: Vec<String> = reader
+        .lines()
+        .map(|line| {
+            line
+                .expect("Could not read line")
+                .parse::<String>()
+                .expect("Could not parse line")
+        })
+        .collect();
+
+    return values
+}
+
+fn read_file_as_line_char_vec(path: &str) -> Vec<Vec<char>> {
     let values: Vec<String> = Vec::new();
 
     let reader = BufReader::new(File::open(path).expect("Cannot open file"));
@@ -642,6 +661,79 @@ fn day06_01(connections: Vec<Vec<char>>) -> u32 {
     visited_ids[mid_index] as u32
 }
 
+struct I32Position {
+    x: i32,
+    y: i32,
+}
+
+struct Location {
+    position: Option<I32Position>,
+    inst: String,
+}
+
+fn day07_01(lines: &Vec<String>) {
+
+    //let items: HashMap<String, Location> = HashMap::new();
+
+    for line in lines {
+
+        let line_split: Vec<&str> = line.split(' ').collect();
+        let id = line_split[0];
+
+        println!("Id: {}", id);
+        println!("Line: {}", line);
+    }
+}
+
+fn day08_01(lines: &Vec<String>, offset: usize) -> String {
+
+    let seed: Vec<&str> = lines[0].split(": ").collect();
+    let seed: String = String::from(seed[1]);
+
+    let start: Vec<&str> = lines[1].split(": ").collect();
+    let mut start: usize = String::from(start[1]).parse::<usize>().expect("Could not parse number");
+    start = start + offset;
+
+    let length: Vec<&str> = lines[2].split(": ").collect();
+    let length: usize = String::from(length[1]).parse::<usize>().expect("Could not parse number");
+
+    let mut pass_chars: Vec<char> = seed.chars().collect();
+    let mut index = 0;
+
+    while pass_chars.len() < (start + length) {
+
+        let end_pos = index + (index + 1);
+        let char_slice = &pass_chars.clone()[index..end_pos];
+
+        println!("Slice: {:?}", char_slice);
+        
+        for index in 0..char_slice.len() {
+            let position = char_slice.len() - 1 - index;
+            let character = char_slice[position];
+
+            println!("Index: {}, Pos: {}, Char: {}", index, position, character);
+
+            pass_chars.push(character);
+
+        }
+
+
+        println!("Pass: {:?}", pass_chars);
+
+        index += 1;
+    }
+
+    let pass = &pass_chars[(start-1)..((start - 1) + length)];
+    let mut pass_string = String::new();
+
+    for character in pass {
+        pass_string.push(*character);
+    }
+
+    return pass_string;
+    
+}
+
 fn main() {
     let values = read_file_as_u32_vec("./inputs/input_01.txt");
     let result = day01_1(false, &values);
@@ -654,11 +746,11 @@ fn main() {
     let result = day02_1(&program);
     println!("Result {:?}", result);
 
-    let input = read_file_as_string_vec("./inputs/input_03.txt");
+    let input = read_file_as_line_char_vec("./inputs/input_03.txt");
     let result = count_squares(&input);
     println!("Result {:?}", result);
 
-    let input = read_file_as_string_vec("./inputs/input_04.txt");
+    let input = read_file_as_line_char_vec("./inputs/input_04.txt");
     let result = compute_minimum_instructions(input.clone());
     println!("Day 4, Part 1: {}", result);
 
@@ -677,7 +769,7 @@ fn main() {
     let result = day05_02(input);
     println!("Day 5, Part 2: {}", result);
 
-    let input = read_file_as_string_vec("./inputs/input_06.txt");
+    let input = read_file_as_line_char_vec("./inputs/input_06.txt");
     let result = day06_01(input);
     println!("Day 6, Part 1: {}", result);
 
@@ -716,13 +808,32 @@ mod tests {
 
     }*/
 
-    #[test]
+    /*#[test]
     fn day_06_test() {
 
-        let input = read_file_as_string_vec("./inputs/input_06.txt");
+        let input = read_file_as_line_char_vec("./inputs/input_06.txt");
         let result = day06_01(input);
 
         assert_eq!(6, result);
 
+    }*/
+
+    /*#[test]
+    fn day_07_test() {
+        let input = read_file_as_string_vec("./inputs/test_07.txt");
+        day07_01(&input);
+
+        
+
+        assert!(false)
+    } */
+
+    #[test]
+    fn day_08_test() {
+        let input = read_file_as_string_vec("./inputs/input_08.txt");
+        //let result = day08_01(&input, 100000000000000);
+        let result = day08_01(&input, 0);
+
+        assert_eq!("dceacbed", result);
     }
 }
